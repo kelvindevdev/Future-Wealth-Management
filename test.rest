@@ -1,0 +1,24 @@
+###
+GET http://localhost:5000/api/transactions
+
+###
+POST http://localhost:5000/api/transactions
+Content-Type: application/json
+
+{
+    "amount": 15000,
+    "type": "income",
+    "category": "none",
+    "description": "lalallaal description"
+}
+
+### 
+PATCH http://localhost:5000/api/transactions/08a5d347-370f-4765-a4f2-cc596e677436
+Content-Type: application/json
+
+{
+    "description": "Bruhhhh"
+}
+
+###
+DELETE http://localhost:5000/api/transactions/48c4a6b9-372f-43e0-ae8e-02f909fdc128

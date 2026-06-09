@@ -1,0 +1,103 @@
+import express from 'express'
+import cors from 'cors'
+import db from './db/database.js'
+import crypto from 'crypto'
+
+const app = express()
+const PORT = 5000
+
+// Middleware
+app.use(express.json())
+app.use(cors())
+
+// API Endpoints
+// 1. GET ALL DB TRANSACTION
+app.get(`/api/transactions`, (req, res) => {
+    const stmt = db.prepare (`
+        SELECT * FROM transactions
+        ORDER BY createdAt DESC    
+    `)
+
+    const transactions = stmt.all()
+
+    res.json(transactions)
+})
+// 2. GET TRANSACTION BY ID
+app.get(`/api/transactions/:id`, (req, res) => {
+    const id = req.params.id
+
+    const stmt = db.prepare(`
+        SELECT * FROM transactions
+        WHERE id = ?
+    `)
+    const transaction = stmt.all(id)
+})
+// 3. POST NEW TRANSACTION
+app.post(`/api/transactions`, (req, res) => {
+    const { amount, type, category, description } = req.body
+
+    const transaction = {
+        id: crypto.randomUUID(),
+        amount,
+        type,
+        category,
+        description,
+        createdAt: new Date().toISOString()
+    }
+
+    const stmt = db.prepare(`
+        INSERT INTO transactions (
+            id, amount, type, category, description, createdAt
+        )
+        VALUES (?, ?, ?, ?, ?, ?)    
+    `)
+
+    stmt.run(
+        transaction.id, 
+        transaction.amount, 
+        transaction.type, 
+        transaction.category, 
+        transaction.description, 
+        transaction.createdAt
+    )
+
+    res.json({
+        message: "New transaction added"
+    })
+})
+// 4. PATCH TRANSACTION BY ID
+app.patch(`/api/transactions/:id`, (req, res) => {
+    const id = req.params.id
+    const {description} = req.body
+
+    const stmt = db.prepare(`
+        UPDATE transactions
+        SET description = ?    
+        WHERE id = ?
+    `)
+
+    stmt.run(description, id)
+
+    res.json({
+        message: "Transaction updated"
+    })
+})
+// 5. DELETE TRANSACTION BY ID
+app.delete(`/api/transactions/:id`, (req, res) => {
+    const id = req.params.id
+
+    const stmt = db.prepare(`
+        DELETE FROM transactions
+        WHERE id = ?    
+    `)
+
+    stmt.run(id)
+
+    res.json({
+        message: "Transaction deleted"
+    })
+})
+
+app.listen(PORT, () => {
+    console.log(`Server is running at port ${PORT}`)
+})
