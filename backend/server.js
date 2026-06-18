@@ -11,7 +11,7 @@ app.use(express.json())
 app.use(cors())
 
 // API Endpoints
-// 1. GET ALL DB TRANSACTION
+// 2. GET ALL DB TRANSACTION
 app.get(`/api/transactions`, (req, res) => {
     const stmt = db.prepare (`
         SELECT * FROM transactions
@@ -22,7 +22,7 @@ app.get(`/api/transactions`, (req, res) => {
 
     res.json(transactions)
 })
-// 2. GET TRANSACTION BY ID
+// 1. GET TRANSACTION BY ID
 app.get(`/api/transactions/:id`, (req, res) => {
     const id = req.params.id
 
@@ -30,7 +30,9 @@ app.get(`/api/transactions/:id`, (req, res) => {
         SELECT * FROM transactions
         WHERE id = ?
     `)
-    const transaction = stmt.all(id)
+    const transaction = stmt.get(id)
+
+    res.json(transaction)
 })
 // 3. POST NEW TRANSACTION
 app.post(`/api/transactions`, (req, res) => {
@@ -61,26 +63,51 @@ app.post(`/api/transactions`, (req, res) => {
         transaction.createdAt
     )
 
-    res.json({
-        message: "New transaction added"
-    })
+    res.json(transaction)
 })
 // 4. PATCH TRANSACTION BY ID
 app.patch(`/api/transactions/:id`, (req, res) => {
-    const id = req.params.id
-    const {description} = req.body
+    try{
+        const id = req.params.id
+        const {amount, type, category, description} = req.body
+        console.log({
+            id,
+            amount,
+            type,
+            category,
+            description,
+        })
 
-    const stmt = db.prepare(`
-        UPDATE transactions
-        SET description = ?    
-        WHERE id = ?
-    `)
+        const stmt = db.prepare(`
+            UPDATE transactions
+            SET 
+                amount = ?,    
+                type = ?,
+                category = ?,
+                description = ?   
+            WHERE id = ?
+        `)
 
-    stmt.run(description, id)
+        stmt.run(
+            amount,
+            type,
+            category,
+            description,
+            id
+        )
 
-    res.json({
-        message: "Transaction updated"
-    })
+        res.json({
+            message: "Transaction updated"
+        })
+    }
+    catch(error){
+        console.error(error)
+
+        res.status(500).json({
+            error: error.message
+        })
+    }
+
 })
 // 5. DELETE TRANSACTION BY ID
 app.delete(`/api/transactions/:id`, (req, res) => {

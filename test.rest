@@ -2,14 +2,17 @@
 GET http://localhost:5000/api/transactions
 
 ###
+GET http://localhost:5000/api/transactions/fc28189b-5b8d-415c-bf56-80abafdc9e47
+
+###
 POST http://localhost:5000/api/transactions
 Content-Type: application/json
 
 {
-    "amount": 15000,
-    "type": "income",
-    "category": "none",
-    "description": "lalallaal description"
+    "amount": 2600,
+    "type": "spending",
+    "category": "food",
+    "description": "Wlllllll"
 }
 
 ### 
