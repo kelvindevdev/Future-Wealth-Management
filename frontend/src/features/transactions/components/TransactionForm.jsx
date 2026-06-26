@@ -1,3 +1,5 @@
+import ToastNotification from "../../../components/ToastNotification"
+
 export default function TransactionForm({
     amount,
     type,
@@ -13,6 +15,8 @@ export default function TransactionForm({
     handleSaveClick,
 
     isEditing,
+    toast,
+    clearNotification,
 }){
 
     // Style
@@ -27,7 +31,7 @@ export default function TransactionForm({
                 <p>Amount:</p>
                 <input 
                     name="Amount field"
-                    type="text" 
+                    type="number" 
                     value={amount}
                     onChange={(e) => setAmount(e.target.value)}
                     placeholder="eg. 52000"
@@ -73,11 +77,7 @@ export default function TransactionForm({
 
             <div>
                 <button 
-                    onClick={
-                        isEditing 
-                        ? handleSaveClick 
-                        : handleAddClick
-                    }
+                    onClick={isEditing ? handleSaveClick : handleAddClick}
                     className="border p-4"
                 >
                     {isEditing ? "Save" : "Add"}
@@ -86,6 +86,15 @@ export default function TransactionForm({
                     console
                 </button>
             </div>
+
+            {/* Toast Notification */}
+            { toast &&(
+                <ToastNotification 
+                    variant= {toast.variant}
+                    message={toast.message}
+                    clearNotification={clearNotification}
+                />
+            )}
         </div>
     )
 }

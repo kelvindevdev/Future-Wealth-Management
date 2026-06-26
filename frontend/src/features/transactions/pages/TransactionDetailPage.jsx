@@ -1,10 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useParams } from 'react-router-dom';
+import { format } from 'date-fns';
 
 import useTransactions from '../hooks/useTransactions'
-
-import { getDbTransactionByIdApi } from '../api/transactions'
 
 import PageContainer from '../../../components/PageContainer'
 import BottomNavbar from '../../../components/BottomNavbar';
@@ -22,8 +21,16 @@ export default function TransactionDetailPage(){
 
     const navigate = useNavigate()
     const { id } = useParams()
-    
     const [transactionDetail, setTransactionDetail] = useState(null)
+    useEffect(() => {
+        async function getTransactionDetail(){
+            const dbTransaction = await getTransactionById(id)
+
+            console.log("dbTransaction:", dbTransaction)
+            setTransactionDetail(dbTransaction)
+        }
+        getTransactionDetail()
+    }, [id])
 
     const [amount, setAmount] = useState("")
     const [type, setType] = useState("")
@@ -31,15 +38,22 @@ export default function TransactionDetailPage(){
     const [description, setDescription] = useState("")
 
     const [isModalOpen, setIsModalOpen] = useState(false)
+    const [toast, setToast] = useState(null)
 
-    useEffect(() => {
-        async function getTransactionDetail(){
-            const dbTransaction = await getTransactionById(id)
-            setTransactionDetail(dbTransaction)
-        }
-        getTransactionDetail()
-    }, [id])
+    if (!transactionDetail) {
+        return <p>Loading</p>
+    }
 
+    const formattedAmount = new Intl.NumberFormat("id-ID", {
+        style: "currency",
+        currency: "IDR",
+        maximumFractionDigits: 0,
+    }).format(Number(transactionDetail.amount))
+
+    const formattedDateTime = format(
+        new Date(transactionDetail.createdAt), 
+        'd MMMM yyyy - hh:mm a'
+    )
 
     function handleEditClick(){
         setAmount(transactionDetail.amount)
@@ -51,6 +65,18 @@ export default function TransactionDetailPage(){
     }
 
     async function handleSaveClick(){
+        if (
+            !amount.trim() ||
+            !type.trim() ||
+            !category.trim() ||
+            !description.trim()
+        ){
+            setToast({
+                variant: "Error",
+                message: "Please fill all the required field"
+            })
+            return
+        }
         await updateTransaction(id, {
             amount,
             type,
@@ -70,9 +96,6 @@ export default function TransactionDetailPage(){
         navigate("/transactions")
     }
 
-    if (!transactionDetail) {
-        return <p>Loading</p>
-    }
     return(
 
         <PageContainer className={""}>
@@ -98,6 +121,8 @@ export default function TransactionDetailPage(){
                             handleSaveClick={handleSaveClick}
 
                             isEditing={true}
+                            toast={toast}
+                            clearNotification={() => setToast(null)}
                         />
                     </Modal>
                 )
@@ -110,7 +135,7 @@ export default function TransactionDetailPage(){
             <dl className="flex flex-col gap-4">
                 <div>
                     <dt className="font-bold">Amount:</dt>
-                    <dd>{transactionDetail.amount}</dd>
+                    <dd>{formattedAmount}</dd>
                 </div>
 
                 <div>
@@ -125,7 +150,7 @@ export default function TransactionDetailPage(){
 
                 <div>
                     <dt className="font-bold">Date:</dt>
-                    <dd>{transactionDetail.createdAt}</dd>
+                    <dd>{formattedDateTime}</dd>
                 </div>
             </dl>
 

@@ -10,6 +10,8 @@ import {
 
 export default function useTransactions(){
     const [transactions, setTransactions] = useState([])
+    const [loading, setLoading] = useState(null)
+    const [error, setError] = useState(null)
 
     useEffect(() => {
         async function getDbTransactions(){
@@ -18,20 +20,25 @@ export default function useTransactions(){
                 setTransactions(dbTransactions)
             }
             catch(error){
-                console.error(error)
-
+                setError(error.message)
             }
         }
         getDbTransactions()
     }, [])
 
     async function getTransactionById(id){
-        return await getDbTransactionByIdApi(id)
+        try{
+            return await getDbTransactionByIdApi(id)
+        }
+        catch(error){
+            setError(error.message)
+        }
     }
 
     async function addTransaction({amount, type, category, description}){
-        if (!amount || !type || !category || !description) {
+        if (!amount.trim() || !type.trim() || !category.trim() || !description.trim()) {
             console.error("Please Input all required fields")
+            setError("Please fill all required fields")
             return
         }
 
@@ -39,7 +46,7 @@ export default function useTransactions(){
 
         const optimisticTransaction = {
             id: crypto.randomUUID(),
-            amount: amount,
+            amount: Number(amount),
             type: type,
             category: category,
             description: description,
@@ -56,7 +63,7 @@ export default function useTransactions(){
             setTransactions(dbTransactions)
         }
         catch(error){
-            console.error(error)
+            setError(error.message)
             setTransactions(prevTransactions)
         }
     }
@@ -71,7 +78,7 @@ export default function useTransactions(){
             await deleteDbTransactionApi(id)
         }
         catch(error){
-            console.error(error)
+            setError(error.message)
             setTransactions(prevTransactions)
         }
     }
@@ -90,7 +97,7 @@ export default function useTransactions(){
             await patchDbTransactionApi(id, transaction)
         }
         catch(error){
-            console.error(error)
+            setError(error.message)
             setTransactions(prevTransactions)
         }
     }
@@ -99,10 +106,11 @@ export default function useTransactions(){
         transactions,
 
         getTransactionById,
-        
         addTransaction,
         deleteTransaction,
         updateTransaction,
-    }
 
+        loading,
+        error,
+    }
 }

@@ -9,7 +9,7 @@ export default function TransactionItem({transaction}){
         style: "currency",
         currency: "IDR",
         maximumFractionDigits: 0,
-    }).format(transaction.amount)
+    }).format(Number(transaction.amount))
 
     const relativeDate = formatDistanceToNow(
         new Date(transaction.createdAt),

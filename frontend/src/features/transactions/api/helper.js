@@ -1,12 +1,13 @@
 async function fetchApi(url, options={}){
-    try{
-        const res = await fetch(url, options)
-        return res.json()
+    const res = await fetch(url, options)
+
+    const data = res.json()
+
+    if (!res.ok){
+        throw new Error(data.error || "Request failed")
     }
-    catch(error){
-        console.error(error)
-        console.log("Server error")
-    }
+
+    return data
 }
 
 export default fetchApi

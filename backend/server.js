@@ -10,74 +10,149 @@ const PORT = 5000
 app.use(express.json())
 app.use(cors())
 
+
 // API Endpoints
-// 2. GET ALL DB TRANSACTION
+
+// 1. GET ALL DB TRANSACTION
 app.get(`/api/transactions`, (req, res) => {
-    const stmt = db.prepare (`
-        SELECT * FROM transactions
-        ORDER BY createdAt DESC    
-    `)
+    try{
+        const stmt = db.prepare (`
+            SELECT * FROM transactions
+            ORDER BY createdAt DESC    
+        `)
 
-    const transactions = stmt.all()
+        const transactions = stmt.all()
 
-    res.json(transactions)
+        res.status(200).json(transactions)
+    }
+    catch(error){
+        console.error(error)
+
+        res.status(500).json({
+            error: "Failed to fetch transactions"
+        })
+    }
 })
-// 1. GET TRANSACTION BY ID
+
+// 2. GET TRANSACTION BY ID
 app.get(`/api/transactions/:id`, (req, res) => {
-    const id = req.params.id
+    try{
+        const id = req.params.id
 
-    const stmt = db.prepare(`
-        SELECT * FROM transactions
-        WHERE id = ?
-    `)
-    const transaction = stmt.get(id)
+        const stmt = db.prepare(`
+            SELECT * FROM transactions
+            WHERE id = ?
+        `)
 
-    res.json(transaction)
+        const transaction = stmt.get(id)
+
+        if (!transaction){
+            return res.status(404).json({
+                error: "Transaction not found"
+            })
+        }
+
+        res.status(200).json(transaction)   
+    }
+    catch(error){
+        console.error(error)
+
+        res.status(500).json({
+            error: "Failed to fetch transaction"
+        })
+    }
 })
+
 // 3. POST NEW TRANSACTION
 app.post(`/api/transactions`, (req, res) => {
     const { amount, type, category, description } = req.body
-
-    const transaction = {
-        id: crypto.randomUUID(),
-        amount,
-        type,
-        category,
-        description,
-        createdAt: new Date().toISOString()
+    const parsedAmount = Number(amount)
+    
+    if (
+        !amount ||
+        !type ||
+        !category ||
+        !description
+    ){
+        return res.status(400).json({
+            error: "Failed to add transaction. Please fill all the form field"
+        })
     }
 
-    const stmt = db.prepare(`
-        INSERT INTO transactions (
-            id, amount, type, category, description, createdAt
-        )
-        VALUES (?, ?, ?, ?, ?, ?)    
-    `)
+    if (Number.isNaN(parsedAmount)){
+        return res.status(400).json({
+            error: "amount dataType is invalid"
+        })
+    }
 
-    stmt.run(
-        transaction.id, 
-        transaction.amount, 
-        transaction.type, 
-        transaction.category, 
-        transaction.description, 
-        transaction.createdAt
-    )
-
-    res.json(transaction)
-})
-// 4. PATCH TRANSACTION BY ID
-app.patch(`/api/transactions/:id`, (req, res) => {
     try{
-        const id = req.params.id
-        const {amount, type, category, description} = req.body
-        console.log({
-            id,
+        const transaction = {
+            id: crypto.randomUUID(),
             amount,
             type,
             category,
             description,
-        })
+            createdAt: new Date().toISOString()
+        }
 
+        const stmt = db.prepare(`
+            INSERT INTO transactions (
+                id, amount, type, category, description, createdAt
+            )
+            VALUES (?, ?, ?, ?, ?, ?)    
+        `)
+
+        stmt.run(
+            transaction.id, 
+            transaction.amount, 
+            transaction.type, 
+            transaction.category, 
+            transaction.description, 
+            transaction.createdAt
+        )
+
+        res.status(201).json(transaction)
+    }
+    catch(error){
+        console.error(error)
+
+        res.status(500).json({
+            error: "Failed to add transaction"
+        })
+    }
+})
+
+// 4. PATCH TRANSACTION BY ID
+app.patch(`/api/transactions/:id`, (req, res) => {
+    const id = req.params.id
+    const {amount, type, category, description} = req.body
+
+    if (
+        !amount.trim() ||
+        !type.trim() ||
+        !category.trim() ||
+        !description.trim()
+    ){
+        return res.status(400).json({
+            error: "Failed to add transaction. Please fill all the form field"
+        })
+    }
+
+    if (Number.isNaN(amount)){
+        return res.status(400).json({
+            error: "amount dataType is invalid"
+        })
+    }
+    
+    console.log({
+        id,
+        amount,
+        type,
+        category,
+        description,
+    })
+
+    try{
         const stmt = db.prepare(`
             UPDATE transactions
             SET 
@@ -88,7 +163,7 @@ app.patch(`/api/transactions/:id`, (req, res) => {
             WHERE id = ?
         `)
 
-        stmt.run(
+        const result = stmt.run(
             amount,
             type,
             category,
@@ -96,7 +171,13 @@ app.patch(`/api/transactions/:id`, (req, res) => {
             id
         )
 
-        res.json({
+        if (result.changes === 0){
+            return res.status(404).json({
+                error: "Transaction not found"
+            })
+        }
+
+        res.status(200).json({
             message: "Transaction updated"
         })
     }
@@ -104,25 +185,40 @@ app.patch(`/api/transactions/:id`, (req, res) => {
         console.error(error)
 
         res.status(500).json({
-            error: error.message
+            error: "Failed to update transaction"
         })
     }
-
 })
+
 // 5. DELETE TRANSACTION BY ID
 app.delete(`/api/transactions/:id`, (req, res) => {
     const id = req.params.id
 
-    const stmt = db.prepare(`
-        DELETE FROM transactions
-        WHERE id = ?    
-    `)
+    try{
+        const stmt = db.prepare(`
+            DELETE FROM transactions
+            WHERE id = ?    
+        `)
 
-    stmt.run(id)
+        const result = stmt.run(id)
 
-    res.json({
-        message: "Transaction deleted"
-    })
+        if (result.changes === 0){
+            return res.status(404).json({
+                error: "Transaction not found"
+            })
+        }
+
+        res.status(200).json({
+            message: "Transaction deleted"
+        })
+    }
+    catch(error){
+        console.error(error)
+
+        res.status(500).json({
+            error: "Failed to delete transaction"
+        })
+    }
 })
 
 app.listen(PORT, () => {
